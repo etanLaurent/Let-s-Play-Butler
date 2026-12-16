@@ -1,0 +1,43 @@
+# À AJOUTER dans ~/.hermes/config.yaml (agent par défaut = celui qui possède le bot et sert #hermes-interface).
+# Ne rien supprimer de ce qui existe déjà. Identifiants :
+#   1579456457487687730 = #hermes-interface (privé, toi seul)
+#   1582333662282911844 = #hermes (public, membres)
+#   1362175508766527790 = serveur Let's Play
+
+discord:
+  # Le bot n'écoute que ces deux salons
+  allowed_channels:
+    - "1579456457487687730"
+    - "1582333662282911844"
+  # Salon public : répond à chaque message, sans @mention
+  free_response_channels:
+    - "1582333662282911844"
+  # Salon public : réponse directe, jamais de fil
+  no_thread_channels:
+    - "1582333662282911844"
+  free_response_auto_thread: false
+
+gateway:
+  # Un seul process sert les deux agents (même bot)
+  multiplex_profiles: true
+  profile_routes:
+    # Tout message du salon public part vers l'agent "public" (sans outils)
+    - name: salon-public
+      platform: discord
+      guild_id: "1362175508766527790"
+      chat_id: "1582333662282911844"
+      profile: public
+
+# Serveur MCP officiel de Fanatical (catalogue, promos, bundles) : lecture seule, sans clé.
+# Doc : https://www.fanatical.com/for-ai
+mcp_servers:
+  fanatical:
+    url: "https://mcp.fanatical.com/mcp"
+    timeout: 60
+    tools:
+      include:
+        - search_products
+        - get_product
+        - get_products
+        - list_sales
+        - list_facets
