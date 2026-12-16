@@ -12,6 +12,7 @@ const {
 const { getDiscordToken } = require('./token');
 const { formatHelpTopic, getHelpTopicKeys } = require('./helpTopics');
 const { spinRewardWithIndex, spinTier, resolveGrandRiskSequence } = require('./fortune');
+const { notifyDraftbotRewards } = require('./draftbotRewards');
 	const { renderFortuneWheelPng, renderTierWheelPng, renderRouletteWheelPng } = require('./fortuneRender');
 	const {
 		ROULETTE_ORDER,
@@ -457,6 +458,13 @@ client.on(Events.InteractionCreate, async (interaction) => {
 					console.error('Erreur annonce grand risque:', err);
 				}
 
+				await notifyDraftbotRewards({
+					guild: interaction.guild,
+					user: interaction.user,
+					source: 'Roue du grand risque',
+					texts: steps.map((step) => (step.reward || {}).text),
+				});
+
 				await interaction.editReply({
 					content: [
 						header,
@@ -697,6 +705,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
 			let luckyGranted = null;
 			let cooldownOverrideHours = null;
 			const spinDetails = [];
+			const wonRewardTexts = [];
 			let lastWheelSpin = null;
 
 			while (spinsRemaining > 0 && currentSpinCount < maxSpinsCap) {
@@ -768,6 +777,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
 				}
 
 				// Traitement d'une récompense classique (pas une relance)
+				wonRewardTexts.push(rewardText);
 				const cd = parseCooldownHours(rewardText);
 				if (cd) cooldownOverrideHours = cd;
 
@@ -870,6 +880,14 @@ client.on(Events.InteractionCreate, async (interaction) => {
 			} catch (err) {
 				console.error('Erreur annonce récompenses:', err);
 			}
+
+			// XP / niveaux Draftbot gagnés : commande à lancer postée dans #hermes-interface
+			await notifyDraftbotRewards({
+				guild: interaction.guild,
+				user: interaction.user,
+				source: `Roue de la fortune (${tier})`,
+				texts: wonRewardTexts,
+			});
 
 			const replyLines = [header, '', `Tour 1 → roue: **${tier}**`];
 			if (hasRelance) {

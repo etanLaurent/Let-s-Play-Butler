@@ -41,3 +41,58 @@ mcp_servers:
         - get_products
         - list_sales
         - list_facets
+
+# Steam (paquet communautaire steam-games-mcp, version figée, installé par install.sh).
+# Uniquement les outils "boutique / jeux" sans clé : aucun outil qui lit le profil d'un joueur.
+  steam:
+    command: "__MCP_DIR__/steam/node_modules/.bin/steam-games-mcp"
+    args: []
+    env:
+      STEAM_COUNTRY: "FR"
+      STEAM_LANGUAGE: "french"
+    timeout: 60
+    tools:
+      include:
+        - search_games
+        - get_game
+        - get_items
+        - discover_games
+        - get_game_reviews
+        - get_review_histogram
+        - get_prices
+        - get_specials
+        - get_featured
+        - get_game_news
+        - get_global_achievements
+        - get_current_players
+        - get_charts
+      prompts: false
+      resources: false
+
+# Wikipédia en français (paquet wikipedia-mcp, version figée, installé par install.sh).
+  wikipedia:
+    command: "__MCP_DIR__/wikipedia/bin/wikipedia-mcp"
+    args: ["--language", "fr", "--enable-cache"]
+    timeout: 60
+    tools:
+      include:
+        - search_wikipedia
+        - get_summary
+        - get_article
+        - get_sections
+        - get_related_topics
+        - summarize_article_for_query
+        - summarize_article_section
+        - extract_key_facts
+      prompts: false
+      resources: false
+
+# Statistiques du serveur (Butler + Discord), mode ADMIN : tout (IDs, membres, salons,
+# contrôle de l'économie). Script : Butler/hermes-stats-mcp.js (lecture seule).
+  butler_stats:
+    command: "node"
+    args: ["__BUTLER_DIR__/hermes-stats-mcp.js", "--mode", "admin"]
+    env:
+      STATS_GUILD_ID: "1362175508766527790"
+      HERMES_ENV_FILE: "__HERMES_DIR__/.env"
+    timeout: 60

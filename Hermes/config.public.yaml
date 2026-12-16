@@ -84,3 +84,13 @@ mcp_servers:
         - extract_key_facts
       prompts: false
       resources: false
+
+# Statistiques du serveur (Butler + Discord), mode PUBLIC : pas d'ID, pas de données brutes,
+# classement limité au top 10. Script : Butler/hermes-stats-mcp.js (lecture seule).
+  butler_stats:
+    command: "node"
+    args: ["__BUTLER_DIR__/hermes-stats-mcp.js", "--mode", "public"]
+    env:
+      STATS_GUILD_ID: "1362175508766527790"
+      HERMES_ENV_FILE: "__HERMES_DIR__/.env"
+    timeout: 60

@@ -93,20 +93,24 @@ for f in "$HERMES_DIR/config.yaml" "$HERMES_DIR/.env" "$PROFILE_DIR/config.yaml"
 	[ -f "$f" ] && cp "$f" "$f.bak-$STAMP"
 done
 
-"$PY" - "$SRC" "$HERMES_DIR" "$PROFILE_DIR" "$MCP_DIR" <<'PYEOF'
+BUTLER_ABS="$(cd "$BUTLER_DIR" 2>/dev/null && pwd || echo "$BUTLER_DIR")"
+"$PY" - "$SRC" "$HERMES_DIR" "$PROFILE_DIR" "$MCP_DIR" "$BUTLER_ABS" <<'PYEOF'
 import os, sys, yaml
 
-src, hermes_dir, profile_dir, mcp_dir = sys.argv[1:5]
+src, hermes_dir, profile_dir, mcp_dir, butler_dir = sys.argv[1:6]
 
 def load_fragment(path):
     with open(path, encoding='utf-8') as fh:
-        data = yaml.safe_load(fh.read().replace('__MCP_DIR__', mcp_dir)) or {}
+        text = fh.read().replace('__MCP_DIR__', mcp_dir).replace('__BUTLER_DIR__', butler_dir).replace('__HERMES_DIR__', hermes_dir)
+        data = yaml.safe_load(text) or {}
     # Un serveur MCP local dont le programme n'a pas pu être installé n'est pas ajouté
     servers = data.get('mcp_servers') or {}
     for name in list(servers):
         cmd = servers[name].get('command')
-        if cmd and os.path.isabs(cmd) and not os.path.exists(cmd):
-            print(f'-> MCP {name} non ajouté (programme absent : {cmd})')
+        script = next((a for a in servers[name].get('args') or [] if str(a).endswith('.js')), None)
+        missing = [p for p in (cmd, script) if p and os.path.isabs(p) and not os.path.exists(p)]
+        if missing:
+            print(f'-> MCP {name} non ajouté (fichier absent : {missing[0]})')
             del servers[name]
     return data
 
@@ -187,10 +191,12 @@ if grep -q '^DISCORD_BOT_TOKEN=.\+' "$PROFILE_DIR/.env" 2>/dev/null; then
 fi
 
 echo
-for srv in fanatical steam wikipedia; do
+for srv in fanatical steam wikipedia butler_stats; do
 	echo "-> Test du serveur MCP $srv (agent public)"
 	hermes -p public mcp test "$srv" || echo "ATTENTION : le test MCP $srv a échoué (voir ci-dessus)." >&2
 done
+echo "-> Test du serveur MCP butler_stats (agent admin)"
+hermes mcp test butler_stats || echo "ATTENTION : le test MCP butler_stats (admin) a échoué." >&2
 
 echo
 echo "-> Redémarrage du gateway"
