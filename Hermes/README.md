@@ -64,6 +64,42 @@ Après une modification du message (dans `promos-cron.sh`) : `bash ~/ddev/Hermes
 
 Monter de version : changer `STEAM_MCP_VERSION` / `WIKIPEDIA_MCP_VERSION` dans `install.sh` et relancer.
 
+## Modération : signalement des messages interdits
+
+`Butler/hermes-moderation.js` lit les messages de **tous les salons** avec le bot Hermes et poste un signalement (auteur, salon, mot détecté, extrait, lien) dans `#hermes-interface`, en te mentionnant. Il ne supprime rien et ne passe pas par le LLM (gratuit, instantané). Les messages modifiés sont aussi vérifiés.
+
+- Liste des mots : `Butler/moderation.json` (`interdit` = signalé, `autorise` = jamais signalé). Rechargée toute seule : il suffit de renvoyer le fichier avec FileZilla.
+- Variantes détectées automatiquement : accents, majuscules, pluriels/féminins, lettres répétées (`saloooope`), leet (`s4l0pe`), lettres espacées (`f d p`, `f.d.p`). « salopette » ou « batardeau » ne sont pas signalés.
+- Lancé sous pm2 (`hermes-moderation`) par `install.sh`. Logs : `pm2 logs hermes-moderation --lines 30`.
+- Tester un texte sans Discord : `node ~/ddev/Butler/hermes-moderation.js --test "t'es qu'un f.d.p"`.
+- Le bot Hermes doit pouvoir **voir** chaque salon à surveiller (rôle du bot : « Voir le salon » + « Voir les anciens messages »).
+
+## Exploitation de Butler : déploiement, surveillance, sauvegardes
+
+Installé par `install.sh` (script `ops/install-ops.sh`). Tout passe par `~/.hermes/scripts/butler-ops.sh`, utilisable par Hermes **et** par toi en SSH.
+
+**Dans `#hermes-interface`** (agent admin, skill `butler-ops`) : « déploie Butler », « état de Butler », « logs Butler », « redémarre Butler », « sauvegarde le wallet », « liste les sauvegardes », « restaure le wallet d'hier », « annule le déploiement ». Restauration et retour arrière : Hermes montre d'abord le plan et attend ton « oui ».
+
+**Nouvelle façon de mettre Butler à jour** : envoyer les fichiers avec FileZilla dans `ddev/Butler`, puis dire « déploie Butler ». Le script :
+1. vérifie la syntaxe de tous les `.js` (en cas d'erreur, il ne redémarre rien : l'ancienne version continue de tourner) ;
+2. sauvegarde `data/` ;
+3. lance `npm ci` si `package.json` / `package-lock.json` ont changé, et `npm run register` si `register-commands.js` / `helpTopics.js` ont changé ;
+4. redémarre Butler et attend « Connecté en tant que… » ;
+5. garde une copie du code qui marche, pour `rollback`.
+
+**Automatique, sans IA** (aucun quota LLM consommé), messages dans `#hermes-interface` **seulement en cas de problème** :
+- « Surveillance Butler », toutes les 5 min : Butler arrêté ou planté (il est redémarré automatiquement), nouvelles erreurs dans les logs (une même erreur est signalée au plus toutes les 6 h), sauvegarde trop vieille, disque plein à 90 %, modération arrêtée.
+- « Sauvegarde Butler », chaque nuit à 4 h (heure de Paris) : copie de `data/` dans `~/backups/butler/`, gardée 14 jours. Une alerte est envoyée si le wallet est illisible, si des soldes sont négatifs, ou si le nombre de comptes chute d'un coup. Une telle sauvegarde est marquée `-suspect` : elle est gardée, mais jamais restaurée par défaut.
+
+En SSH :
+```bash
+bash ~/.hermes/scripts/butler-ops.sh status       # ou logs, deploy, backups, restore hier, ...
+bash ~/.hermes/scripts/butler-ops.sh pause 30     # maintenance : pas d'alerte ni de redémarrage auto pendant 30 min
+hermes cron list                                  # les 2 tâches doivent apparaître
+```
+
+Si Hermes refuse de créer les tâches sans IA, `install-ops.sh` passe automatiquement par la crontab du VPS (les messages sont alors envoyés directement par le bot Hermes, journal : `~/.butler-ops/cron.log`).
+
 ## 3. Vérifications (avec un 2e compte non-admin)
 
 - Salon public, message sans @mention → réponse **dans le salon**, sans fil.

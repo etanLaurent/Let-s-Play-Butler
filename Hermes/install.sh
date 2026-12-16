@@ -199,6 +199,31 @@ echo "-> Test du serveur MCP butler_stats (agent admin)"
 hermes mcp test butler_stats || echo "ATTENTION : le test MCP butler_stats (admin) a échoué." >&2
 
 echo
+# 6. Modération : signalement des messages interdits (process pm2 séparé, même bot Hermes)
+if [ -f "$BUTLER_ABS/hermes-moderation.js" ] && command -v pm2 >/dev/null 2>&1; then
+	if [ ! -d "$BUTLER_ABS/node_modules/discord.js" ]; then
+		echo "-> Installation des dépendances de Butler (discord.js)"
+		(cd "$BUTLER_ABS" && npm install --no-fund --no-audit --omit=dev)
+	fi
+	if pm2 describe hermes-moderation >/dev/null 2>&1; then
+		echo "-> Redémarrage de la modération (pm2 : hermes-moderation)"
+		pm2 restart hermes-moderation
+	else
+		echo "-> Démarrage de la modération (pm2 : hermes-moderation)"
+		pm2 start "$BUTLER_ABS/hermes-moderation.js" --name hermes-moderation
+	fi
+	pm2 save >/dev/null
+else
+	echo "ATTENTION : modération non lancée (hermes-moderation.js ou pm2 introuvable)." >&2
+fi
+
+echo
+# 7. Exploitation de Butler : déploiement / état / logs / sauvegardes (skill admin + tâches sans IA)
+if [ -f "$SRC/ops/install-ops.sh" ]; then
+	bash "$SRC/ops/install-ops.sh" || echo "ATTENTION : installation de l'exploitation de Butler incomplète (voir ci-dessus)." >&2
+fi
+
+echo
 echo "-> Redémarrage du gateway"
 hermes gateway restart
 hermes gateway status || true

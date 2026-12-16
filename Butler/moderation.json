@@ -1,0 +1,20 @@
+{
+	"_aide": "Liste lue par hermes-moderation.js (rechargée toute seule après modification, pas besoin de redémarrer). 'interdit' : un signalement est envoyé. Écrire sans accent ni majuscule ; les pluriels/féminins (s, e, es, x), les lettres répétées (saloooope), le leet (s4l0pe) et les lettres espacées (f d p, f.d.p) sont détectés automatiquement. Une entrée de plusieurs mots est une expression. 'autorise' : mots jamais signalés.",
+	"interdit": [
+		"batard",
+		"salope",
+		"fdp",
+		"fils de pute",
+		"fille de pute",
+		"negre",
+		"negresse",
+		"negro"
+	],
+	"autorise": [
+		"con",
+		"debile",
+		"abruti",
+		"gourgandine",
+		"saloupiot"
+	]
+}
